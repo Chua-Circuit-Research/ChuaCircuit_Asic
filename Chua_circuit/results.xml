@@ -1,0 +1,6 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1780095860" />
+    <testcase name="test_all" classname="test.test_frequency_counter" file="/foss/designs/frequency_counter_2025/test/test_frequency_counter.py" lineno="35" time="1.8278954029083252" sim_time_ns="1200285.321" ratio_time="656648.7989904957" />
+  </testsuite>
+</testsuites>
