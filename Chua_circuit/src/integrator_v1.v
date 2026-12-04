@@ -8,6 +8,7 @@ module integrator_v1 (
   output reg  signed [`FP_WIDTH-1:0] v1_out,
   output reg  signed [`FP_WIDTH-1:0] il_out
 );
+  `CHUA_PKG_ITEMS
 
   reg signed [`FP_WIDTH-1:0] i_r6;
   reg signed [`FP_WIDTH-1:0] i_c2;

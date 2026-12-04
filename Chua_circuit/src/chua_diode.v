@@ -4,7 +4,8 @@ module chua_diode (
   input  wire signed [`FP_WIDTH-1:0] v2_in,
   output reg  signed [`FP_WIDTH-1:0] i_nr_out
 );
-
+  `CHUA_PKG_ITEMS
+  
   reg signed [`FP_WIDTH-1:0] v2_plus_bp;
   reg signed [`FP_WIDTH-1:0] v2_minus_bp;
   reg signed [`FP_WIDTH-1:0] abs_plus;

@@ -8,6 +8,7 @@ module integrator_v2 (
   input  wire signed [`FP_WIDTH-1:0] i_nr_in,
   output reg  signed [`FP_WIDTH-1:0] v2_out
 );
+  `CHUA_PKG_ITEMS
 
   reg signed [`FP_WIDTH-1:0] i_r6;
   reg signed [`FP_WIDTH-1:0] i_c1;

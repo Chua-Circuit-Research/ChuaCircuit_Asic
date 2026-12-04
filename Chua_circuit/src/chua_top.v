@@ -8,6 +8,7 @@ module chua_top (
   output wire signed [`FP_WIDTH-1:0] v2_out,
   output wire signed [`FP_WIDTH-1:0] il_out
 );
+  //`CHUA_PKG_ITEMS
 
   wire signed [`FP_WIDTH-1:0] i_nr;
 
