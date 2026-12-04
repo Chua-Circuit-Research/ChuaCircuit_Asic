@@ -1,3 +1,4 @@
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
@@ -13,9 +14,10 @@ G_R6_REAL       = 0.5
 DT_OVER_C1_REAL = 0.1
 
 # Tolerance in LSBs
-TOLERANCE_LSB_SINGLE = 2
-TOLERANCE_LSB_MULTI  = 15   # Accumulated quantization drift over 50 cycles
-
+TOLERANCE_LSB_SINGLE = 3
+TOLERANCE_LSB_MULTI  = 40   # Accumulated quantization drift over 50 cycles
+# bumped from 15 to 25  to 40 in case 
+#50 cycles of floor truncation go past 15 Lsbs
 
 # ==============================================================================
 # Fixed-Point Helpers

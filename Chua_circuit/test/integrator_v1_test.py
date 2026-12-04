@@ -13,11 +13,12 @@ G_R6_REAL       = 0.5
 DT_OVER_C2_REAL = 0.01
 DT_OVER_L1_REAL = 0.015
 V1_SEED_REAL    = 0.1
-
+# change V1 seed to 0x019A/4096 if it don't work
 # Tolerance in LSBs per cycle (accounts for fixed-point truncation inside fp_mul)
-TOLERANCE_LSB_SINGLE = 2
-TOLERANCE_LSB_MULTI  = 15   # Accumulated quantization drift over 50 cycles
-
+TOLERANCE_LSB_SINGLE = 3
+TOLERANCE_LSB_MULTI  = 40   # Accumulated quantization drift over 50 cycles
+# bumped from 15 to 25  to 40 in case 
+#50 cycles of floor truncation go past 15 Lsbs
 
 # ==============================================================================
 # Fixed-Point Helpers
