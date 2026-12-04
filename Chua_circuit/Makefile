@@ -25,22 +25,22 @@ test_chua_diode:
 	MODULE=test_chua_diode vvp $(VPI_FLAGS) sim_build/sim.vvp
 	! grep failure results.xml
 
-test_integrator_v1:
+integrator_v1_test:
 	rm -rf sim_build/ && mkdir -p sim_build/
 	iverilog -Isrc -o sim_build/sim.vvp -s integrator_v1 src/integrator_v1.v
-	MODULE=test_integrator_v1 vvp $(VPI_FLAGS) sim_build/sim.vvp
+	MODULE=integrator_v1_test vvp $(VPI_FLAGS) sim_build/sim.vvp
 	! grep failure results.xml
 
-test_integrator_v2:
+integrator_v2_test:
 	rm -rf sim_build/ && mkdir -p sim_build/
 	iverilog -Isrc -o sim_build/sim.vvp -s integrator_v2 src/integrator_v2.v
-	MODULE=test_integrator_v2 vvp $(VPI_FLAGS) sim_build/sim.vvp
+	MODULE=integrator_v2_test vvp $(VPI_FLAGS) sim_build/sim.vvp
 	! grep failure results.xml
 
-test_chua_top:
+chua_top_test:
 	rm -rf sim_build/ && mkdir -p sim_build/
 	iverilog -Isrc -o sim_build/sim.vvp -s chua_top $(SOURCES)
-	MODULE=test_chua_top vvp $(VPI_FLAGS) sim_build/sim.vvp
+	MODULE=chua_top_test vvp $(VPI_FLAGS) sim_build/sim.vvp
 	! grep failure results.xml
 # ==============================================================================
 # Waveform & FPGA Recipes
