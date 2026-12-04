@@ -9,10 +9,11 @@ TOTAL_BITS = 16       # Bit width of fp_t (e.g., 16 for Q4.12 or 32 for Q8.24)
 FRAC_BITS  = 12       # Number of fractional bits in fp_t
 
 # Standard Chua's circuit normalized parameters (update to match chua_pkg)
-BP_REAL         = 1.0
-GA_REAL         = -1.142857   # -8/7
-GB_REAL         = -0.714286   # -5/7
-HALF_GA_GB_REAL = 0.5 * (GA_REAL - GB_REAL)
+BP_REAL         = 0x1000 / 4096.0
+GB_REAL         = -0x0B6D / 4096.0                  # -0.714111 (-5/7)
+HALF_GA_GB_REAL = -0x036E / 4096.0                  # -0.214355
+GA_REAL         = GB_REAL + (2.0 * HALF_GA_GB_REAL) # -1.142822 (-8/7)
+
 
 # Tolerance in LSBs (accounts for fixed-point truncation/rounding differences)
 TOLERANCE_LSB = 3

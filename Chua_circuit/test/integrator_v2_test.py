@@ -10,8 +10,8 @@ TOTAL_BITS = 16       # Bit width of fp_t
 FRAC_BITS  = 12       # Fractional bits in fp_t
 
 # Package constants (update to match chua_pkg)
-G_R6_REAL       = 0.5
-DT_OVER_C1_REAL = 0.1
+G_R6_REAL       = 0x1000 / 4096.0
+DT_OVER_C1_REAL = 0x00C0 / 4096.0
 
 # Tolerance in LSBs
 TOLERANCE_LSB_SINGLE = 3

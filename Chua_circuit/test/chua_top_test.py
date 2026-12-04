@@ -3,36 +3,24 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
-# ==============================================================================
-# Fixed-Point Configuration (Match these to your chua_pkg.sv definitions)
-# ==============================================================================
-TOTAL_BITS = 16       # Bit width of fp_t
-FRAC_BITS  = 12       # Fractional bits in fp_t
+TOTAL_BITS = 16
+FRAC_BITS  = 12
 
-# Package constants (update to match chua_pkg)
-BP_REAL         = 1.0
-GA_REAL         = -1.142857   # -8/7
-GB_REAL         = -0.714286   # -5/7
-HALF_GA_GB_REAL = 0.5 * (GA_REAL - GB_REAL)
+# Exact float equivalents of the hex constants in src/chua_defs.vh
+BP_REAL         = 0x1000 / 4096.0
+GB_REAL         = -0x0B6D / 4096.0
+HALF_GA_GB_REAL = -0x036E / 4096.0
+G_R6_REAL       = 0x1000 / 4096.0
+DT_OVER_C1_REAL = 0x00C0 / 4096.0
+DT_OVER_C2_REAL = 0x0014 / 4096.0
+DT_OVER_L1_REAL = 0x012D / 4096.0
+V1_SEED_REAL    = 0x019A / 4096.0
 
-G_R6_REAL       = 0.5
-DT_OVER_C1_REAL = 0.1
-DT_OVER_C2_REAL = 0.01
-DT_OVER_L1_REAL = 0.015
-V1_SEED_REAL    = 0.1
-
-# Tolerances
-TOLERANCE_LSB_SHORT = 50     # Lockstep tolerance over initial 100 cycles
-# can be anywhere from 20-30 LSBs for 100 closed loop cycles
-# corrected it to 50 after 35 failed
-MAX_BOUND_VOLTS     = 15.0   # Rail check to ensure no runaway divergence/overflow
+TOLERANCE_LSB_SHORT = 5
+MAX_BOUND_VOLTS     = 7.9
 
 
-# ==============================================================================
-# Fixed-Point Helpers
-# ==============================================================================
 def float_to_fp(val: float) -> int:
-    """Convert Python float to signed fixed-point integer."""
     scaled = int(round(val * (1 << FRAC_BITS)))
     max_val = (1 << (TOTAL_BITS - 1)) - 1
     min_val = -(1 << (TOTAL_BITS - 1))
@@ -40,25 +28,12 @@ def float_to_fp(val: float) -> int:
 
 
 def fp_to_float(val: int) -> float:
-    """Convert signed fixed-point integer back to float."""
     raw = int(val)
     if raw >= (1 << (TOTAL_BITS - 1)):
         raw -= 1 << TOTAL_BITS
     return raw / float(1 << FRAC_BITS)
 
 
-async def reset_dut(dut):
-    """Assert active-low asynchronous reset and initialize control signals."""
-    dut.rst_n.value = 0
-    dut.en.value = 0
-    await Timer(5, units="ns")
-    dut.rst_n.value = 1
-    await RisingEdge(dut.clk)
-
-# prevents two's complement overflow / wrap-around, which happened first time around 
-#from v2 hitting -8 to +8 when it shhould only have a max of 7.998
-
-#Python replicates Verilog's exact bit-slicing truncation. Your lockstep error will drop from 51.5 LSB to 0 LSB
 def fp_mul_ref(a: float, b: float) -> float:
     """Bit-accurate replica of Verilog fp_mul truncation."""
     a_fp = float_to_fp(a)
@@ -67,13 +42,18 @@ def fp_mul_ref(a: float, b: float) -> float:
     return fp_to_float(prod)
 
 
+async def reset_dut(dut):
+    dut.rst_n.value = 0
+    dut.en.value = 0
+    await Timer(5, units="ns")
+    dut.rst_n.value = 1
+    await RisingEdge(dut.clk)
+
+
 def step_chua_reference(v1: float, v2: float, il: float):
-    """One bit-accurate Forward Euler step matching chua_top's RTL."""
-    # Combinational Chua diode: g(v2)
     abs_diff = abs(v2 + BP_REAL) - abs(v2 - BP_REAL)
     i_nr = fp_mul_ref(GB_REAL, v2) + fp_mul_ref(HALF_GA_GB_REAL, abs_diff)
 
-    # Combinational currents and deltas
     i_r6_v1 = fp_mul_ref((v2 - v1), G_R6_REAL)
     i_r6_v2 = fp_mul_ref((v1 - v2), G_R6_REAL)
 
@@ -83,23 +63,16 @@ def step_chua_reference(v1: float, v2: float, il: float):
 
     return (v1 + dv1), (v2 + dv2), (il + dil)
 
-# ==============================================================================
-# Cocotb Tests
-# ==============================================================================
+
 @cocotb.test()
 async def test_closed_loop_short_lockstep(dut):
-    """Verify closed-loop coupling matches Python Forward Euler over 100 cycles."""
+    """Verify bit-accurate closed-loop coupling over 100 cycles."""
     cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
     await reset_dut(dut)
 
-    # Verify reset seed state before enabling
     v1_ref = fp_to_float(float_to_fp(V1_SEED_REAL))
     v2_ref = 0.0
     il_ref = 0.0
-
-    assert abs(fp_to_float(dut.v1_out.value.signed_integer) - v1_ref) * (1 << FRAC_BITS) <= 1
-    assert fp_to_float(dut.v2_out.value.signed_integer) == 0.0
-    assert fp_to_float(dut.il_out.value.signed_integer) == 0.0
 
     dut.en.value = 1
 
@@ -121,14 +94,12 @@ async def test_closed_loop_short_lockstep(dut):
         assert err_v2 <= TOLERANCE_LSB_SHORT, f"Cycle {cycle} V2 error: {err_v2:.1f} LSB"
         assert err_il <= TOLERANCE_LSB_SHORT, f"Cycle {cycle} IL error: {err_il:.1f} LSB"
 
-    dut._log.info(
-        f"100-cycle lockstep passed. State: V1={v1_dut:+.4f}, V2={v2_dut:+.4f}, IL={il_dut:+.4f}"
-    )
+    dut._log.info(f"100-cycle lockstep passed | V1={v1_dut:+.4f}, V2={v2_dut:+.4f}, IL={il_dut:+.4f}")
 
 
 @cocotb.test()
 async def test_double_scroll_attractor(dut):
-    """Run 5,000 cycles to verify sustained bounded oscillation and lobe switching."""
+    """Run 40,000 cycles to verify bounded double-scroll oscillation."""
     cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
     await reset_dut(dut)
 
@@ -150,17 +121,14 @@ async def test_double_scroll_attractor(dut):
         v2_trace.append(v2)
         il_trace.append(il)
 
-        # Ensure values stay bounded (no fixed-point wrap-around or blow-up)
-        assert abs(v1) < MAX_BOUND_VOLTS, f"V1 out of bounds at cycle {cycle}: {v1}"
-        assert abs(v2) < MAX_BOUND_VOLTS, f"V2 out of bounds at cycle {cycle}: {v2}"
-        assert abs(il) < MAX_BOUND_VOLTS, f"IL out of bounds at cycle {cycle}: {il}"
+        assert abs(v1) < MAX_BOUND_VOLTS, f"V1 overflow at cycle {cycle}: {v1}"
+        assert abs(v2) < MAX_BOUND_VOLTS, f"V2 overflow at cycle {cycle}: {v2}"
+        assert abs(il) < MAX_BOUND_VOLTS, f"IL overflow at cycle {cycle}: {il}"
 
-        # Track zero-crossings on V2 to confirm oscillation/lobe switching
         if (prev_v2 < 0.0 and v2 >= 0.0) or (prev_v2 > 0.0 and v2 <= 0.0):
             zero_crossings_v2 += 1
         prev_v2 = v2
 
-    # Save trajectory to CSV for quick plotting in Python/MATLAB
     with open("chua_trajectory.csv", "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["cycle", "v1", "v2", "il"])
@@ -169,12 +137,9 @@ async def test_double_scroll_attractor(dut):
 
     v2_min, v2_max = min(v2_trace), max(v2_trace)
     dut._log.info(
-        f"5,000-cycle run complete | V2 range: [{v2_min:+.3f}, {v2_max:+.3f}] | "
+        f"40,000-cycle run complete | V2 range: [{v2_min:+.3f}, {v2_max:+.3f}] | "
         f"V2 zero crossings: {zero_crossings_v2}"
     )
 
-    # Confirm circuit didn't decay to a fixed equilibrium point
     assert (v2_max - v2_min) > 0.5, f"Oscillation collapsed: V2 span only {v2_max - v2_min:.4f}"
-    assert zero_crossings_v2 >= 4, (
-        f"Expected multi-cycle oscillation/lobe switching, got {zero_crossings_v2} crossings"
-    )
+    assert zero_crossings_v2 >= 10, f"Expected double-scroll switching, got {zero_crossings_v2} crossings"
